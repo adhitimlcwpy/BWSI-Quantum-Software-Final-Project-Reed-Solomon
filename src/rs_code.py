@@ -13,7 +13,7 @@
 #Reference: Paper Sections 3.1-3.3 and Appendix B
 
 import numpy as np
-from gf8 import gf8_multiply, gf8_add, power, POWER_TABLE
+from src.gf8 import gf8_multiply, power, POWER_TABLE
 
 #STEP 1: Construct the symbol-level generator matrix Gsym (3x7 over GF(8))
 
