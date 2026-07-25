@@ -109,3 +109,4 @@ if __name__ == "__main__":
     print(f"  3 + 3 = {gf8_add(3, 3)}  (expected 0)")
     print(f"  6 * 6 = {gf8_multiply(6, 6)}  (expected 2)")
     print(f"  alpha^7 = {power(7)}  (expected 1, cycles back)")
+    
