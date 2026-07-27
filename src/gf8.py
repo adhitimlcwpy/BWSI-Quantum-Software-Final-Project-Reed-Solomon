@@ -9,19 +9,13 @@
  # The addition in GF(8) is performed using bitwise XOR.
  # The multiplication can be done using the Russian peasant algorithm with modulo reduction by the irreducible polynomial x^3 + x + 1.
  # The multiplicative inverse can be found using the extended Euclidean algorithm or by precomputing a lookup table.
- # Implementing these functions will allow us to perform arithmetic operations in GF(8) for Reed-Solomon coding.
+ # Implementing these functions will allow for arithmetic operations in GF(8) for Reed-Solomon coding.
  # Reference: Paper Section 3.1 and Appendix C
 
 PRIMITIVE_POLY = 0b1011  # x^3 + x + 1
 
 def gf8_add(a:int, b:int) -> int:
     return a ^ b  # Is bitwise XOR because each bit is essentially a coefficient of the polynomial
-
-    # Examples (from Appendix C of the paper):
-    #     add(5, 3) = 101 XOR 011 = 110 = 6
-    #     In polynomial form: (x^2 + 1) + (x + 1) = x^2 + x = 6 --> the two 1's cancel because 1+1=0 in GF(2).
- 
-    #     add(3, 3) = 011 XOR 011 = 000 = 0 --> every element is its own additive inverse (a + a = 0).
 
 
 # in GF(8), essentially just polynomial multiplication modulo the primitive polynomial
@@ -32,19 +26,19 @@ def gf8_add(a:int, b:int) -> int:
 #  - If that bit is 1, XOR 'a' into the result
 #  - Shift 'a' left by 1 (multiply a by x)
 #  - If 'a' now has degree >= 3 (bit 3 is set), reduce by XORing with the primitive polynomial. This replaces x^3 with x + 1 
-#    (because x^3 + x + 1 = 0 means x^3 = x + 1 in our field).
+#    (because x^3 + x + 1 = 0 means x^3 = x + 1 in the field).
 # Return the result
 
 def gf8_multiply(a:int, b:int) -> int: 
     result = 0
-    for _ in range(3):  # we process each bit of b, from least significant to most significant cause little endian yay i remembered!!
+    for _ in range(3):  #  process each bit of b, from least significant to most significant cause little endian yay i remembered!!
         if b & 1: # checks whether the least significant bit of b is odd or 1 in this case
             result ^= a # adds the current value of a into the running total
         a <<= 1 # left-shift a by one bit cause same as multiplying by x in the polynomial representation
         if a & 0b1000:  # Checks if bit 3 (the x³ bit) is set to a degree of 3 or higher
             a ^= PRIMITIVE_POLY # if it has grown to degree 3 or higher, reduce it modulo the primitive polynomial
         b >>= 1 # keeps moving to the next bit of b
-    return result # = the final product of a and b in GF(8) finally we be done :))
+    return result # = the final product of a and b in GF(8) finally it be done :))
 
 # builds the table of powers of the primitive element alpha = 2.
 
@@ -60,7 +54,7 @@ def gf8_multiply(a:int, b:int) -> int:
         #alpha^7 = 1   (cycles back -- the multiplicative group has order 7)
  
     # These 7 nonzero elements are the EVALUATION POINTS of the Reed-Solomon
-    # code (paper equation (4) and Section 3.1). Without this table, we
+    # code (paper equation (4) and Section 3.1). Without this table,
     # can't build the generator matrix Gsym.
  
     # Returns: List of 7 elements [alpha^0, alpha^1, ..., alpha^6]
@@ -92,7 +86,7 @@ ALPHA_POW = {i: POWER_TABLE[i % 7] for i in range(50)}  # build a complete expon
 def power(exponent: int) -> int:
     if exponent == 0:
         return 1
-    return ALPHA_POW[exponent % 7]  # The % 7 wraps any exponent back into the range 0–6 where we already have the answer stored.
+    return ALPHA_POW[exponent % 7]  # The % 7 wraps any exponent back into the range 0–6 where the answer is already stored.
 
 
 if __name__ == "__main__":
