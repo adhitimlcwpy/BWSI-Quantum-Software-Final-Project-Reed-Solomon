@@ -1,7 +1,4 @@
 # Reed-Solomon Code Construction
-
-#This module builds the [7, 3, 5] Reed-Solomon code over GF(8),binary-expands it to the [21, 9, 6] code over GF(2), and 
-# computes all the matrices needed for the quantum circuit.
  
 #The pipeline:
 #    1. Gsym  (3x7 over GF(8))   -- symbol-level generator
@@ -53,7 +50,7 @@ def gf8_element_to_binary_matrix(a: int) -> np.ndarray:
 
     # Convert a GF(8) element (0-7) to a 3x3 binary matrix representation 
     # The operation "multiply by a" is a LINEAR MAP over GF(2)^3.
-    # That means we can represent it as a 3x3 binary matrix.
+    # so can represent it as a 3x3 binary matrix.
 
     # To build this matrix: compute a * e_j for each basis vector e_j,where the basis vectors are:
     #     e0 = 1 (binary 001) = the constant polynomial 1
@@ -86,7 +83,7 @@ def build_Gbin(Gsym: np.ndarray) -> np.ndarray:
     #The layout: Gsym[i][j] occupies rows 3*i to 3*i+2 and columns 3*j to 3*j+2 in Gbin.
  
     #This is necessary because quantum hardware operates on individual bits (qubits), not on GF(8) symbols. 
-    # We need to express everything at the binary level.
+    # need to express everything at the binary level.
  
     #Inputs:
     #    Gsym: 3x7 matrix of GF(8) elements
@@ -133,7 +130,7 @@ def gaussian_elimination_gf2(Gbin: np.ndarray):
             raise ValueError(f"Matrix is not at full rank! Stuck at row {row}")
         # End of loop over rows
 
-        # --- Eliminate all other 1s in this column ---
+        # Eliminate all other 1s in this column 
         # XOR row 'row' into every other row that has a 1 in column 'row'.
         # This is the GF(2) version of "subtract to eliminate".
         for r in range(k):
@@ -143,22 +140,22 @@ def gaussian_elimination_gf2(Gbin: np.ndarray):
     return M, col_perm
 
 def build_systematic_form(Gbin: np.ndarray):
-    #Convert Gbin to systematic form Gs = [I_9 | P].
+    #Convert Gbin to systematic form Gs = [I sub 9 | P].
  
     # The systematic form has a very concrete meaning:
     # - The first 9 columns correspond to the "message qubits"
     # - The last 12 columns correspond to the "parity qubits"
-    # - To encode, you just need to set the parity qubits based on
+    # - To encode, just need to set the parity qubits based on
     #   the message qubits using the matrix P
  
     # Returns:
-    #     Gs: 9x21 binary matrix in form [I_9 | P]
+    #     Gs: 9x21 binary matrix in form [I sub 9 | P]
     #     P:  9x12 binary parity matrix
     #     col_perm: column permutation (maps new -> original indices)
 
     Gs, col_perm = gaussian_elimination_gf2(Gbin)
     k = Gs.shape[0]  # number of message bits (rows of Gs) AKA 9 
-    # Verify it's actually in systematic form: left block should be I_9
+    # Verify it's actually in systematic form: left block should be I sub 9
     left_block = Gs[:, :k]
     assert np.array_equal(left_block, np.eye(k, dtype=int)), \
         "Gaussian elimination failed to produce systematic form!"
@@ -174,8 +171,8 @@ def build_systematic_form(Gbin: np.ndarray):
     # - Swap two rows
     # - XOR one row into another (this is "add" in GF(2))
  
-    #We also allow column permutations to move pivots into position.
-    #We track these permutations so we know which physical qubit corresponds to which column.
+    #should also allow column permutations to move pivots into position.
+    #and track these permutations so we know which physical qubit corresponds to which column.
  
     #The goal: rearrange G into [I_k | P] where I_k is the k×k identity matrix. The first k columns become 
     # "message" positions and the remaining n-k columns become "parity" positions.
@@ -217,7 +214,7 @@ def build_H(P: np.ndarray) -> np.ndarray:
 
 #Verify the fundamental relationship H * Gs^T = 0 (mod 2).
  
-   # This MUST hold. It means every codeword has zero syndrome, which is the defining property of a parity-check matrix.
+   # This MUST hold cause it means every codeword has zero syndrome, which is the defining property of a parity-check matrix.
     # If this fails, something went wrong in the construction.
  
     # Inputs:
@@ -245,7 +242,7 @@ def verify_H(H: np.ndarray, Gs: np.ndarray) -> bool:
     # The minimum distance is the smallest Hamming weight (number of 1s) among all nonzero codewords. 
     # We enumerate all 2^9 - 1 = 511 nonzero messages, encode each one, and track the minimum weight.
  
-    # This is feasible because the code is small. For larger codes, you'd need algebraic methods.
+    # This is ok because the code is small. For larger codes, need algebraic methods.
  
     # The result should be 6, confirming the code is [21, 9, 6].
     # This means:
@@ -284,7 +281,7 @@ def compute_minimum_distance(Gs: np.ndarray) -> int:
 # Step 6: Build complete pipeline 
 
 #Build the complete [21, 9, 6] binary code from scratch.
- #This runs the full pipeline and returns all the matrices you need for the quantum circuit.
+ #This runs the full pipeline and returns all the matrices needed for the quantum circuit.
  
     #Should return:
         #dict with keys:
