@@ -1,0 +1,94 @@
+"""This file implements the syndrome lookup decoder for the binary-expanded Reed-Solomon quantum code
+Code parameters are: [n, k, d] = [21, 9, 6] 
+which means that there are 21 qubits in total, 9 logical bits, with a minimum distance of 6.
+Because the code only protects against X (bit-flip) errors, as assumed in the paper, the quantum decoding problem
+becomes identical to the classical decoding problem for the binary code decoding. 
+The decode uses: syndrome = H * e^T, where H is the parity check matrix of the code, and e^T is the transpose of 
+the error pattern (21 bits). The syndrome is a 12-bit vector, which is used to look up the error pattern in a 
+precomputed syndrome table. For more details, see Section 3.5 of the paper."""
+
+# Numpy is necessary for the matrix operations, and is used to compute the syndrome
+# from the error pattern.
+import numpy as np 
+# We import combinations to generate all possible error locations with a given weight.
+# For example, combinations(range(5),2) gives [(0,1), (0,2), (0,3), (0,4), (1,2), (1,3), (1,4), (2,3), (2,4), (3,4)]
+# which represents "which 2 qubits out of 5 are in error". This is used to generate all possible error patterns of a given weight.
+from itertools import combinations 
+
+def syndrome(error, H):
+    """Calculates the syndrome of a given error pattern using the parity check matrix H.
+        Mathematical formula:
+        sigma = H * e^T
+        In binary arithmetic, multiplication is modulo 2.
+        
+        Parameters: 
+            error: numpy array of shape (n,), a 21-bit error vector,  
+            representing the error pattern (1 for error, 0 for no error), e.g. [0, 1, 0, 0, 1...]
+            H: numpy array of shape (12, 21), the parity check matrix of the code
+            
+        Returns:
+            tuple: The syndrome as a tuple of 12 bits, e.g. (0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1)
+            
+            Note: Why tuple? Cuz python dictionary requires hashable keys, and numpy arrays 
+            are not hashable. Tuples are hashable, so we convert the syndrome to a tuple for 
+            use as a key in the syndrome table."""
+
+    # Matrix multiplication in binary is done using modulo 2 arithmetic.
+    # H @ error gives a 12-element vector.
+    # %2 performs G(2) arithmetic, which is equivalent to XOR for binary values.
+    # e.g. 1*1 + 0*0 + 1*1 = 2, and 2 % 2 = 0, which is the same as XOR(1,0,1) = 0.
+
+    syndrome_vector = (H @ error) % 2
+
+    # Convert the syndrome vector to a tuple for use as a key in the syndrome table.
+    return tuple(syndrome_vector)
+
+def generate_syndrome_table(H):
+    """Generates the syndrome lookup table.
+        The table stores the mapping: syndrome -> most likely error pattern.
+        e.g. (0, 0, 0, 1...) -> [0, 0, 1, 0, 0...]
+        The decoder assumes that the most likely error is the one with the minimum Hamming weight
+        (i.e., the fewest number of qubits in error).
+        Therefore, we can search for error in the order of increasing Hamming weight:
+            1. Weight 0: No error (all zeros) 
+            2. Weight 1: Single qubit errors (21 possibilities)
+            3. Weight 2: Double qubit errors (210 possibilities)
+            4. Weight 3: Triple qubit errors (1330 possibilities)
+            ...
+        This follows the paper's: "Iterating over error patterns of increasing weight..."
+        Parameters:
+            H: numpy array of shape (12, 21), the parity check matrix of the code
+        Returns:
+            dictionary: 
+                syndrome -> correction vector
+    """    
+
+    # Number of physical bits (qubits) in the code
+    # H has shaoe: 12 x 21, so number of columns = 21
+
+    n = H.shape[1]  # number of physical bits (qubits)
+
+    # Create empty lookup table. (a dictionary that maps syndrome to error pattern)
+    table = {}
+
+    # Step 1: Store the zero-error case (weight 0) in the table.
+    # The syndrome of the zero-error case is all zeros.
+    # No error: e = 000000000000000000000
+
+    zero = np.zeros(n, dtype=int)  # 21 zeros
+
+    # Syndrome of the zero-error case is: H * 0 = 0.
+    # Therefore: 000000000000 maps to 000000000000000000000
+
+    table[syndrome(zero, H)] = zero
+
+    # Step 2: Iterate over error patterns of increasing weight (1, 2, 3, ...)
+    # note: weight represents the number of qubits in error (flipped)
+    # e.g. 100000... -> weight 1, 110000... -> weight 2, 100110... -> weight 3, etc.
+
+    for weight in range(1, 4):
+        # Here, we choose which qubits are in error (flipped) using combinations.
+        # e.g. for weight=2, combinations(range(21), 2) gives every possible pair of error locations.
+    
+        for locations in combinations(range(n), weight):
+            
