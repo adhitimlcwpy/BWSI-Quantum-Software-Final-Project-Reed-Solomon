@@ -1,3 +1,7 @@
+<<<<<<< HEAD
+# reed_solomon
+Git setup test by William
+=======
 # Biased-Noise Quantum Reed–Solomon Codes and a Tornado Concatenation for Cat Qubits
 
 ## Notes
@@ -75,3 +79,4 @@
 
 
 
+>>>>>>> origin/main
