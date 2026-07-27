@@ -159,3 +159,60 @@ def decode(received, H, lookup):
     corrected = (received + correction) % 2
 
     return corrected
+
+def majority_vote(block):
+    """This function decodes one distance-3 repetition code block (3 bits) using majority voting.
+        Each logical RS bit is encoded as 3 physical bits, and the repetition code can correct a single bit-flip error.
+        e.g. [0, 0, 1] -> [0, 0, 0] (corrected to 0)
+             [1, 1, 0] -> [1, 1, 1] (corrected to 1)
+             [1, 0, 1] -> [1, 1, 1] (corrected to 1)
+             [0, 1, 0] -> [0, 0, 0] (corrected to 0)
+        The majority value is chosen as the corrected value for the block."""
+
+    if np.sum(block) >= 2:  # if 2 or more bits are 1, majority is 1
+        return 1
+    else:
+        return 0
+
+def inner_decoder(received):
+    """Decode the inner distance-3 repetition code for the 21-bit received codeword.
+        Input: received: 63 physical bits
+        Output: 21 effective bits (after majority voting on each block of 3 bits)
+        
+        Tornado architecture: 63 qubits --> devided into 21 groups of 3 --> majority vote
+        --> 21 RS bits"""
+    decoded = []
+
+    # Every three physical qubits represent one RS bit.
+
+    for i in range(0,63,3):
+        block = received[i:i+3]  # take 3 bits
+        decoded.append(majority_vote(block))  # append the majority vote result
+    return np.array(decoded)  # return as numpy array of shape (21,)
+
+def tornado_decode(received63, H, lookup):
+    """This function decodes the received 63 physical bits using the Tornado architecture.
+        The Tornado architecture consists of an inner distance-3 repetition code and an outer Reed-Solomon code.
+        The inner decoder corrects single bit-flip errors in each block of 3 bits, producing 21 effective bits.
+        The outer decoder uses the syndrome lookup table to correct errors in the 21 effective bits.
+        
+        Input: received 63: 63 physical bits after X noise
+        Steps: 1: Inner repetition code decoding (majority vote) --> 21 effective bits
+               2: Outer Reed-Solomon code decoding (syndrome lookup) --> corrected 21 bits
+               3: Extract 9 logical bits from the corrected 21 bits (the first 9 bits are the logical bits)
+    """
+    # Inner layer: 
+    # Repetition majority vote decoding to correct single bit-flip errors in each block of 3 bits.
+
+    rs_received = inner_decoder(received63)  # 21 effective bits
+
+    # Outer:
+    # RS decoder
+
+    corrected = decode(rs_received, H, lookup)  # 21 bits
+
+    if corrected is None:
+        return None
+
+    logical_bits = corrected[:9]  # extract the first 9 bits as the logical bits
+    return logical_bits  # return the 9 logical bits as a numpy array of shape (9,)
