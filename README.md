@@ -1,6 +1,6 @@
 <<<<<<< HEAD
 # reed_solomon
-Git setup test by William
+
 =======
 # Biased-Noise Quantum Reed–Solomon Codes and a Tornado Concatenation for Cat Qubits
 
@@ -31,52 +31,3 @@ Git setup test by William
 
 ### 7.31 Friday (Video Due)
 #### Submit video presentation and CELEBRATE YAY!!!
-
-## Tasks (mark once your done)
-
-### 1. define finite field engine (GF(8)) (Adhiti) --> Finished + ran tests sucessfully
-#### implement GF(8) addition
-#### implement GF(8) multiplication
-#### build a power table ( gives you the evaluation points of the Reed-Solomon code, and without those you can't build Gsym.)
-
-### 2. Reed-Solomon mechanism - finish by Saturday afternoon (Adhiti)
-#### construct symbol generator matrix 
-#### apply binary expansion to G(sym) to get G(bin) (AKA binary generator matrix)
-#### apply Gaussian elimination and column permutation to get systematic form 
-#### compute a parity-check matrix H 
-#### verify that minimum distance = 6  and that [n,k,d] = [21, 9, 6]
-
-### 3. build the RS encoder circuit (Philip)
-#### create the quantum register
-#### build the encoder subcircuit
-#### each data qubit independently gets hit by an X error with probability p (in qiskit known as noise models??)
-#### build the syndrome measurement subcircuit
-#### measure the 9 message qubits
-#### run unit tests and decode 
-
-### 4. build lookup decoder (Philip)
-#### build syndrome lookup table
-#### write the decode function
-
-### 5. build tornado architecture (Sarah Kate)
-#### build inner distance-three repetition code
-#### apply X errors with probability p to each of the 63 physical qubits again same as 4c
-
-### 6. two-stage decoder (William. Li)
-#### inner decoding (majority vote)
-#### outer decoding (RS syndrome-lookup table)
-#### record  failure - compare the 9 decoded bits to the expected all-zero message. any disagreement is a logical failure.
-
-### 7. monte-carlo sampling (Sarah Kate)
-#### choosing p → choose p values logarithmically spaced from 10⁻³ to 10⁻¹ (e.g., 10–15 points). for each p, run at least 10⁵ shots (10⁶ or more at low p where failures are rare).
-#### compute logical error rates
-#### verify stabilizer commutativity (since they all Z-type they should)
-
-### These steps work but decoder and implementing biased noise model comes last...
-
-
-
-
-
-
->>>>>>> origin/main
