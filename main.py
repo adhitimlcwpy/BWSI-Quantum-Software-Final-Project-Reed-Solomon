@@ -1,4 +1,6 @@
 
+# I AM PUTTING MY NOTES FOR THE CODE ON OUR DOC BECAUSE I HAVE A LOT :))
+
 #FINALLY Clifford-Only Quantum Reed-Solomon Code & Tornado Concatenation
 #Reproducing the circuit and error model from arXiv:2607.13105
  
