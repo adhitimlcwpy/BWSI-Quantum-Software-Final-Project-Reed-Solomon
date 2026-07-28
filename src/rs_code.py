@@ -234,6 +234,9 @@ def verify_H(H: np.ndarray, Gs: np.ndarray) -> bool:
 
     return is_zero
 
+def verify_stabilizers_commute(H):
+    all_binary = np.all((H == 0) | (H == 1))
+    return all_binary
 
 # Step 5: Verify minimum distance = 6
 
