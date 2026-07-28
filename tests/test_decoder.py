@@ -1,3 +1,4 @@
+
 """Tests for the two-stage Tornado decoder"""
 import numpy as np
 from src.rs_code import build_code
@@ -89,3 +90,4 @@ def test_tornado_decoder():
     assert len(logical) == 9
 
     assert np.array_equal(logical, np.zeros(9, dtype=int))
+
