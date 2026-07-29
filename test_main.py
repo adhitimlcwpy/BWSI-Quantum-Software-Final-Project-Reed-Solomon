@@ -1,6 +1,8 @@
 import numpy as np 
 from itertools import combinations
 import pytest
+from qiskit import QuantumCircuit
+
 
 from src.gf8 import (
     gf8_add, gf8_multiply, power as gf8_power,
@@ -19,32 +21,37 @@ from src.decoder import (
     tornado_decode,
 )
 from src.tornado_circuit import expand_bits, apply_noise
+
+from src.rs_circuit import (
+    build_codeWord, apply_errors, syndrome_measurement,
+    message_measurement, build_circuit, get_measurements,
+)
  
 from main import (
     rs_encode, rs_syndrome_extract, encode_repetition, apply_x_errors,
     mc_repetition, mc_repetition_exact, mc_reed_solomon, mc_tornado,
 )
 
-if pytest:
-    @pytest.fixture(scope="session")
-    def code_data():
-        return build_code()
 
-    @pytest.fixture(scope="session")
-    def H(code_data):
-        return code_data['H']
+@pytest.fixture(scope="session")
+def code_data():
+    return build_code()
 
-    @pytest.fixture(scope="session")
-    def P(code_data):
-        return code_data['P']
- 
-    @pytest.fixture(scope="session")
-    def Gs(code_data):
-        return code_data['Gs']
- 
-    @pytest.fixture(scope="session")
-    def lookup(H):
-        return generate_syndrome_table(H)
+@pytest.fixture(scope="session")
+def H(code_data):
+    return code_data['H']
+
+@pytest.fixture(scope="session")
+def P(code_data):
+    return code_data['P']
+
+@pytest.fixture(scope="session")
+def Gs(code_data):
+    return code_data['Gs']
+
+@pytest.fixture(scope="session")
+def lookup(H):
+    return generate_syndrome_table(H)
 
 
 # GF(8) FINITE FIELD ENGINE
@@ -662,3 +669,134 @@ class TestPaperMethodology:
         assert isinstance(f_tor, int)
         assert 0 <= f_rs <= 1000
         assert 0 <= f_tor <= 1000
+
+
+#  QUANTUM CIRCUIT --> Philip pointed out inaccuracy cause we forgot integration of the quantum parts oops but hopefullt this fixed it 
+#  Uses the original rs_circuit.py — requires Qiskit
+ 
+class TestCircuit: # testing the actual Qiskit quantum circuit from rs_circuit.py —>> the CNOT encoder, ancilla syndrome extraction, 
+# and X noise layer. this is what would run on real hardware, not just the classical simulation anymore
+ 
+    # ── encoder circuit ──
+ 
+    def test_build_codeword_returns_circuit(self):
+        # build_codeWord should return a QuantumCircuit with 21 qubits
+        qc = build_codeWord([0]*9)
+        assert isinstance(qc, QuantumCircuit)
+        assert qc.num_qubits == 21
+ 
+    def test_build_codeword_zero_message(self):
+        # encoding all-zero message: no X gates on message qubits,
+        # but still applies CNOTs from P (which do nothing since controls are 0)
+        qc = build_codeWord([0]*9)
+        # should have only CX gates (no X gates since message is all zeros)
+        x_count = sum(1 for inst in qc.data if inst.operation.name == 'x')
+        assert x_count == 0
+ 
+    def test_build_codeword_sets_message_qubits(self):
+        # if message[i]==1, there should be an X gate on qubit i
+        msg = [1, 0, 1, 0, 0, 0, 0, 0, 0]
+        qc = build_codeWord(msg)
+        x_gates = [inst for inst in qc.data if inst.operation.name == 'x']
+        x_qubits = [inst.qubits[0]._index for inst in x_gates]
+        assert 0 in x_qubits  # message[0] = 1
+        assert 2 in x_qubits  # message[2] = 1
+ 
+    def test_encoder_has_cnots_from_P(self, P):
+        # the encoder should have one CX gate for each nonzero entry in P
+        qc = build_codeWord([0]*9)
+        cx_count = sum(1 for inst in qc.data if inst.operation.name == 'cx')
+        assert cx_count == int(np.sum(P))
+ 
+    # ── noise ──
+ 
+    def test_apply_errors_p0_no_flips(self):
+        # p=0 should add no X gates
+        qc = build_codeWord([0]*9)
+        gates_before = len(qc.data)
+        apply_errors(qc, 0.0)
+        gates_after = len(qc.data)
+        # no new gates should be added
+        assert gates_after == gates_before
+ 
+    def test_apply_errors_p1_all_flip(self):
+        # p=1 should add 21 X gates (one per qubit)
+        qc = build_codeWord([0]*9)
+        gates_before = len(qc.data)
+        apply_errors(qc, 1.0)
+        new_gates = len(qc.data) - gates_before
+        assert new_gates == 21
+ 
+    # ── syndrome measurement ──
+ 
+    def test_syndrome_measurement_adds_ancilla(self):
+        # should add 1 ancilla qubit and 12 classical bits
+        qc = build_codeWord([0]*9)
+        syndrome_measurement(qc)
+        # ancilla register added
+        assert qc.num_qubits == 22  # 21 data + 1 ancilla
+ 
+    def test_syndrome_measurement_has_12_measures(self):
+        # one measurement per stabilizer row of H
+        qc = build_codeWord([0]*9)
+        syndrome_measurement(qc)
+        measure_count = sum(1 for inst in qc.data if inst.operation.name == 'measure')
+        assert measure_count == 12
+ 
+    def test_syndrome_measurement_has_resets(self):
+        # ancilla gets reset after each stabilizer measurement
+        qc = build_codeWord([0]*9)
+        syndrome_measurement(qc)
+        reset_count = sum(1 for inst in qc.data if inst.operation.name == 'reset')
+        assert reset_count == 12
+ 
+    # message readout
+ 
+    def test_message_measurement_adds_9_bits(self):
+        qc = build_codeWord([0]*9)
+        syndrome_measurement(qc)
+        message_measurement(qc)
+        # should have 12 syndrome bits + 9 message bits = 21 classical bits
+        assert qc.num_clbits == 21
+ 
+    #  full pipeline
+ 
+    def test_build_circuit_runs(self):
+        # the full pipeline should build without error
+        qc = build_circuit([0]*9, 0.0)
+        assert isinstance(qc, QuantumCircuit)
+ 
+    def test_get_measurements_zero_message(self):
+        # all-zero message with no noise should give all-zero syndrome and message
+        qc = build_circuit([0]*9, 0.0)
+        meas = get_measurements(qc)
+        assert len(meas['syndrome']) == 12
+        assert len(meas['message']) == 9
+        assert all(s == 0 for s in meas['syndrome'])
+        assert all(m == 0 for m in meas['message'])
+ 
+    def test_get_measurements_nonzero_message(self):
+        # encode a known message with no noise, should read it back
+        msg = [1, 0, 1, 0, 1, 0, 1, 0, 1]
+        qc = build_circuit(msg, 0.0)
+        meas = get_measurements(qc)
+        assert all(s == 0 for s in meas['syndrome']), "Clean codeword should have zero syndrome"
+        assert meas['message'] == msg, f"Got {meas['message']}, expected {msg}"
+ 
+    def test_circuit_syndrome_matches_matrix(self, P, H, lookup):
+        # the Qiskit circuit syndrome should match H @ error for known errors
+        # we manually inject a single error by building with p=0 then adding X
+        msg = [0]*9
+        for error_pos in range(21):
+            # build clean circuit, manually add one X error
+            qc = build_codeWord(msg)
+            qc.x(error_pos)  # inject error at position error_pos
+            syndrome_measurement(qc)
+            message_measurement(qc)
+            meas = get_measurements(qc)
+            # what the matrix says the syndrome should be
+            error_vec = np.zeros(21, dtype=int)
+            error_vec[error_pos] = 1
+            expected_syn = list((H @ error_vec) % 2)
+            assert meas['syndrome'] == expected_syn, \
+                f"Circuit syndrome at error pos {error_pos}: {meas['syndrome']} != {expected_syn}"
