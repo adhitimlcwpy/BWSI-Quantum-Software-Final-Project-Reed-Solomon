@@ -53,7 +53,7 @@ def apply_x_errors(bits: np.ndarray, p: float, rng: np.random.Generator = None) 
     if rng is None:
         rng = np.random.default_rng()
     flips = rng.random(len(bits)) < p
-    return (bits + flips.astype(int)) % 2
+    return (bits + flips.astype(int)) % 2 #  Adds the flips to the original bits modulo 2 (XOR) to execute the bit-flips.
 
 # MONTE CARLO SIMULATION (Table 1)
 
@@ -62,11 +62,11 @@ def mc_repetition_exact(p: float) -> float: # Exact logical error rate for [[3,1
 
 def mc_repetition(p:float, n_shots: int, rng: np.random.Generator) -> float: # Monte Carlo logical error rate for [[3, 1, 3]] repetition code.
     failures = 0 
-    for _ in range(n_shots):
+    for _ in range(n_shots): # Loops through the total number of simulated test shots.
         block = np.zeros(3, dtype = int)
         noisy = apply_x_errors(block, p, rng)
-        if majority_vote(noisy) != 0:
-            failures += 1
+        if majority_vote(noisy) != 0: 
+            failures += 1 # Checks if the majority vote decoder yields a non-zero value, logging a failure if true.
     return failures/ n_shots
 
 def mc_reed_solomon(p: float, n_shots: int, H: np.ndarray, lookup: dict, P: np.ndarray,
@@ -76,7 +76,7 @@ def mc_reed_solomon(p: float, n_shots: int, H: np.ndarray, lookup: dict, P: np.n
     codeword = rs_encode(message_0, P)
 
     for _ in range(n_shots):
-        noisy = apply_x_errors(codeword.copy(), p, rng)
+        noisy = apply_x_errors(codeword.copy(), p, rng) # Applies random channel bit-flip errors onto a duplicate copy of the clean codeword.
         corrected = decode_rs(noisy, H, lookup)
         if corrected is None or not np.array_equal(corrected[:9], message_0):
             failures += 1
@@ -86,15 +86,15 @@ def mc_tornado(p: float, n_shots: int, H: np.ndarray, lookup: dict,
                P: np.ndarray, rng: np.random.Generator) -> float: # Monte Carlo logical error rate for [[63, 9, 18]] Tornado code.
     failures = 0 
     message_0 = np.zeros(9, dtype=int)
-    codeword_21 = rs_encode(message_0, P)
-    codeword_63 = encode_repetition(codeword_21)
+    codeword_21 = rs_encode(message_0, P) # Passes the message to the RS encoder to generate a 21-bit block.
+    codeword_63 = encode_repetition(codeword_21) # Concatenates the 21 bits through the 3x repetition encoder to build a 63-bit composite block.
 
     for _ in range(n_shots):
         noisy_63 = apply_x_errors(codeword_63.copy(), p, rng)
-        decoded = tornado_decode(noisy_63, H, lookup)
-        if decoded is None or not np.array_equal(decoded, message_0):
+        decoded = tornado_decode(noisy_63, H, lookup) # triggers the custom multi-tier Tornado decoding pipeline algorithm.
+        if decoded is None or not np.array_equal(decoded, message_0): # Validates if decoding failed or broke the baseline message payload, logging a failure if so.
             failures += 1
-    return failures / n_shots
+    return failures / n_shots # total calculated nested logical error rate.
 
 # TESTS
 
@@ -102,6 +102,7 @@ def run_tests(code_data: dict, lookup: dict): # Run all verification tests. Retu
 
     from itertools import combinations
 
+    # Unpacks matrices H, Gs, and P from the core initialization dictionary data.
     H = code_data['H']
     Gs = code_data['Gs']
     P = code_data['P']
@@ -117,56 +118,59 @@ def run_tests(code_data: dict, lookup: dict): # Run all verification tests. Retu
     print(f"\n[TEST 1] GF(8) power table:  {'PASS' if t1 else 'FAIL'}")
     print(f"  Got:      {POWER_TABLE}")
     print(f"  Expected: {expected_powers}")
-    all_passed &= t1
+    all_passed &= t1 # Compares the globally computed runtime POWER_TABLE array directly with the static baseline.
 
     #test 2: GF(8) arithmetic 
     t2a = gf8_add(5, 3) == 6 
     t2b = gf8_add(3, 3) == 0
     t2c = gf8_multiply(6, 6) == 2
     t2d = gf8_power(7) == 1
-    t2 = t2a and t2b and t2c and t2d
+    t2 = t2a and t2b and t2c and t2d # Joins all four primitive sub-tests together using logical and operators.
     print(f"\n[TEST 2] GF(8) arithmetic:   {'PASS' if t2 else 'FAIL'}")
     print(f"  5 + 3 = {gf8_add(5, 3)} (exp 6), 3 + 3 = {gf8_add(3, 3)} (exp 0), "
           f"6 * 6 = {gf8_multiply(6, 6)} (exp 2), α^7 = {gf8_power(7)} (exp 1)")
-    all_passed &= t2
+    all_passed &= t2 # Integrates the outcome into the tracking flag.
 
     #test 3: Gsym matches paper eq 6
     Gsym_paper = np.array([
         [1, 1, 1, 1, 1, 1, 1],
         [1, 2, 4, 3, 6, 7, 5],
         [1, 4, 6, 5, 2, 3, 7],
-    ])
+    ]) # Hardcodes the expected 3 × 7 RS generator matrix structure from the paper's equation 6.
     t3 = np.array_equal(code_data['Gsym'], Gsym_paper)
     print(f"\n[TEST 3] Gsym matches eq.6:  {'PASS' if t3 else 'FAIL'}")
-    all_passed &= t3
+    all_passed &= t3 # Evaluates whether the generated matrix Gsym matches the baseline matrix exactly.
 
     # test 4: code dimensions
     t4a = code_data['Gbin'].shape == (9, 21)
     t4b = Gs.shape == (9, 21)
     t4c = P.shape == (9, 12)
     t4d = H.shape == (12, 21)
-    t4 = t4a and t4b and t4c and t4d
-    print(f"\n[TEST 4] Matrix dimensions:  {'PASS' if t4 else 'FAIL'}")
+    t4 = t4a and t4b and t4c and t4d # Combines all structural array dimension checks together.
+    print(f"\n[TEST 4] Matrix dimensions:  {'PASS' if t4 else 'FAIL'}") # 
     print(f"  Gbin: {code_data['Gbin'].shape}, Gs: {Gs.shape}, P: {P.shape}, H: {H.shape}")
-    all_passed &= t4
+    all_passed &= t4 # Formats and prints matrix shape status information.
 
     # test 5: systematic form
     t5 = np.array_equal(Gs[:, :9], np.eye(9, dtype=int))
-    print(f"\n[TEST 5] Gs has [I_9 | P]:   {'PASS' if t5 else 'FAIL'}")
+    print(f"\n[TEST 5] Gs has [I_9 | P]:   {'PASS' if t5 else 'FAIL'}") # Slices the first 9 columns of systematic matrix (G_{s}) 
+    # and verifies that they form a perfect 9 × 9 Identity block (np.eye).
     all_passed &= t5
 
     #test 6: identity for parity check matrix H 
-    t6 = verify_H(H, Gs)
-    print(f"\n[TEST 6] H·Gs^T = 0 mod 2:  {'PASS' if t6 else 'FAIL'}")
+    t6 = verify_H(H, Gs) 
+    print(f"\n[TEST 6] H·Gs^T = 0 mod 2:  {'PASS' if t6 else 'FAIL'}") # Combines the verification evaluation status into the tracking variable.
+
     all_passed &= t6
 
     #test 7: minimum distance of 6 
     d = code_data['min_distance']
     t7 = (d == 6)
     print(f"\n[TEST 7] Min distance = 6:   {'PASS' if t7 else 'FAIL'}  (d = {d})")
-    print(f"  Code: [n=21, k=9, d={d}]  →  [[21, 9, dX={d}, dZ=1]]")
+    print(f"  Code: [n=21, k=9, d={d}]  →  [[21, 9, dX={d}, dZ=1]]") 
     print(f"  Corrects t = {(d-1)//2} bit errors")
-    all_passed &= t7
+    all_passed &= t7 # Validates if the code's computed minimum distance parameter equals 6.
+
 
     #test 8: confiming stabilizer commutativity
     t8 = verify_stabilizers_commute(H)
@@ -183,15 +187,15 @@ def run_tests(code_data: dict, lookup: dict): # Run all verification tests. Retu
     #test 10: encoded |0_L> has zero syndrome
     msg = np.zeros(9, dtype=int)
     cw = rs_encode(msg, P)
-    syn = rs_syndrome_extract(cw, H)
+    syn = rs_syndrome_extract(cw, H) # Extracts the error syndrome vector from the generated codeword.
     t10 = np.all(syn == 0)
     print(f"\n[TEST 10] |0_L> has zero syndrome: {'PASS' if t10 else 'FAIL'}")
     all_passed &= t10
 
     #test 11: all codewords has to have zero syndrome uuuhhhh so many testststs :((
-    t11 = True
-    for msg_int in range(2**9):
-        m = np.array([(msg_int >> b) & 1 for b in range(9)], dtype=int)
+    t11 = True # Validates that all 512 possible valid codewords possess a zero-syndrome signature. pre-allocates a local check variable t11 = True.
+    for msg_int in range(2**9): # Iterates across all integers from 0 to 511 (2⁹).
+        m = np.array([(msg_int >> b) & 1 for b in range(9)], dtype=int) # Decodes each loop index value into a 9-bit binary message array.
         cw = rs_encode(m, P)
         s = compute_syndrome(cw, H)
         if any(s):
@@ -205,9 +209,9 @@ def run_tests(code_data: dict, lookup: dict): # Run all verification tests. Retu
     cw = rs_encode(np.zeros(9, dtype=int), P)
     for i in range(21):
         err = cw.copy()
-        err[i] ^= 1
+        err[i] ^= 1 # Injects a single bit-flip error at index i via an XOR bitwise operation (^= 1).
         corrected = decode_rs(err, H, lookup)
-        if corrected is None or not np.array_equal(corrected, cw):
+        if corrected is None or not np.array_equal(corrected, cw): # Breaks the evaluation if decoding fails or fails to recover the exact clean codeword.
             t12 = False
             break
     print(f"\n[TEST 12] All weight-1 errors corrected: {'PASS' if t12 else 'FAIL'}")
@@ -237,9 +241,10 @@ def run_tests(code_data: dict, lookup: dict): # Run all verification tests. Retu
         flipped_counts.append(int(np.sum(noisy != cw0)))
     mean_flips = np.mean(flipped_counts)
     expected_flips = 21 * p_test
-    t14 = abs(mean_flips - expected_flips) < 0.2
+    t14 = abs(mean_flips - expected_flips) < 0.2 # Verifies that the absolute delta between the empirical mean and the mathematical expected mean is safely below a 0.2 tolerance ceiling.
     print(f"\n[TEST 14] Noise injection rate: {'PASS' if t14 else 'FAIL'}")
-    print(f"  Mean bit flips at p={p_test}: {mean_flips:.3f} (expected ~{expected_flips:.2f})")
+    print(f"  Mean bit flips at p={p_test}: {mean_flips:.3f} (expected ~{expected_flips:.2f})") # Prints out the explicit empirical mean vs. expected mean values for console verification.
+
     all_passed &= t14
 
     # test 15: tornado round-trip with no noise
@@ -247,7 +252,7 @@ def run_tests(code_data: dict, lookup: dict): # Run all verification tests. Retu
     cw63 = encode_repetition(cw21)
     t15a = len(cw63) == 63
     decoded = tornado_decode(cw63, H, lookup)
-    t15b = decoded is not None and np.array_equal(decoded, np.zeros(9, dtype=int))
+    t15b = decoded is not None and np.array_equal(decoded, np.zeros(9, dtype=int)) # Joins the length validation and value validation parameters using a logical AND statement.
     t15 = t15a and t15b
     print(f"\n[TEST 15] Tornado round-trip (no noise): {'PASS' if t15 else 'FAIL'}")
     all_passed &= t15
@@ -263,14 +268,14 @@ def run_tests(code_data: dict, lookup: dict): # Run all verification tests. Retu
         [1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 1, 1],
         [1, 0, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1],
         [1, 0, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1],
-    ], dtype=int)
+    ], dtype=int) # Prints the formal matrix comparison results to the terminal window.
     t16 = np.array_equal(P, P_paper)
     note = "" if t16 else " (different but valid systematic form — OK if d=6)"
     print(f"\n[TEST 16] P matches paper eq.16: {'EXACT MATCH' if t16 else 'DIFFERS'}{note}")
 
     #test 17: repetition the formula
     p_check = 0.1
-    exact = mc_repetition_exact(p_check)
+    exact = mc_repetition_exact(p_check) # Validates if the absolute difference between the returned result and the known value (0.028) is less than 0.001.
     t17 = abs(exact - 0.028) < 0.001
     print(f"\n[TEST 17] Repetition exact at p=0.1: {'PASS' if t17 else 'FAIL'}")
     print(f"  3p² - 2p³ = {exact:.4f} (expected ~0.028)")
@@ -361,7 +366,7 @@ def run_full_simulation(code_data: dict, lookup: dict, n_shots: int = 100_000, s
 
     H = code_data['H']
     P = code_data['P']
-    rng = np.random.default_rng(seed)
+    rng = np.random.default_rng(seed) # Instantiates a random number generator seeded with the specified simulation seed to ensure reproducible runs.
 
     # p values ->> 15 logspaced points cause the paper said 10-15 points plus the 
     # exact values in table uno so we dont report the nearest neighbors but like the actual exact points
@@ -369,6 +374,7 @@ def run_full_simulation(code_data: dict, lookup: dict, n_shots: int = 100_000, s
     p_table1 = np.array([0.036, 0.06, 0.1])
     p_all = np.unique(np.sort(np.concatenate([p_logspace, p_table1])))
 
+# pre allocates emptyinf tracking lists 
     rep_rates = []
     rs_rates = []
     tor_rates = []
@@ -411,7 +417,7 @@ def run_full_simulation(code_data: dict, lookup: dict, n_shots: int = 100_000, s
         rs_failures.append(rs_fail)
         tor_failures.append(tor_fail)
 
-        dt = time.time() - t0 
+        dt = time.time() - t0  # Formats the Tornado failure rate string output, defaulting to an inverse-shot layout format if zero errors were recorded.
         rs_str = f"{r_rs:14.6e}" if r_rs > 0 else f"{'< '+str(1/n_shots):>14s}"
         tor_str = f"{r_tor:14.6e}" if r_tor > 0 else f"{'< '+str(1/n_shots):>14s}"
         print(f"  {p:10.6f}  {r_rep:12.6e}  {rs_str}  {rs_err:8.1e}"
@@ -427,8 +433,8 @@ def run_full_simulation(code_data: dict, lookup: dict, n_shots: int = 100_000, s
     print("=" * 70)
     print(f"  {'':>28s}  {'p=0.036':>12s}  {'p=0.06':>12s}  {'p=0.1':>12s}")
     print("-" * 70)
- 
-    for target_p in [0.036, 0.06, 0.1]:
+  
+    for target_p in [0.036, 0.06, 0.1]: # Loops through target probability values to find their closest matching index positions in p_all.
         idx = p_all.index(target_p) if target_p in p_all else \
               int(np.argmin([abs(p - target_p) for p in p_all]))
  
@@ -439,7 +445,7 @@ def run_full_simulation(code_data: dict, lookup: dict, n_shots: int = 100_000, s
             t1_indices[target_p] = p_all.index(target_p)
         else:
             t1_indices[target_p] = int(np.argmin([abs(p - target_p) for p in p_all]))
- 
+ # extracts specfic index mapping 
     i036 = t1_indices[0.036]
     i06 = t1_indices[0.06]
     i1 = t1_indices[0.1]
@@ -453,8 +459,8 @@ def run_full_simulation(code_data: dict, lookup: dict, n_shots: int = 100_000, s
         ("gain vs repetition", [rep_rates[i] for i in [i036, i06, i1]], "Tornado"),
         ("gain vs RS",         [rs_rates[i] for i in [i036, i06, i1]], "Tornado"),
     ]:
-        gains = []
-        for j, idx in enumerate([i036, i06, i1]):
+        gains = [] 
+        for j, idx in enumerate([i036, i06, i1]): # Grabs the corresponding comparison baseline rate (repetition or Reed-Solomon) depending on the active iteration loop label.
             t = tor_rates[idx]
             n = [rep_rates, rs_rates][0 if "rep" in label else 1][idx]
             gains.append(f"{n/t:12.0f}×" if t > 0 else f"{'∞':>12s}")
