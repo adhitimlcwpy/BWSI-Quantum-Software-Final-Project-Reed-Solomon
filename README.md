@@ -25,7 +25,7 @@ Does a Stim circuit built from real qubits give the same logical error rates as 
 
 ---
 
-## Current project status
+## Tasks Checklist
 
 - [x] Paper selected, error model and code parameters understood
 - [x] $\mathrm{GF}(8)$ arithmetic engine implemented and verified against Appendix C
