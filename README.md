@@ -312,8 +312,8 @@ All modules import as `src.<module>`, so every script must be run from the repos
 ### Clone and create the environment
 
 ```bash
-git clone [TBD: repository URL]
-cd [TBD: repository name]
+git clone YOUR_REPOSITORY_URL
+cd YOUR_REPOSITORY_NAME
 python -m venv .venv
 ```
 
@@ -374,7 +374,7 @@ python simulate.py
 
 `main.py` writes `figure3.png` at 200 DPI to the working directory. Everything else prints to stdout.
 
-A full run at 100,000 shots takes roughly 18–21 seconds per $p$ value across 17 values, so budget about six minutes. [TBD: decide whether to redirect console output to a results file and whether to commit `figure3.png`.]
+A full run at 100,000 shots takes roughly 18–21 seconds per $p$ value across 17 values, so budget about six minutes. 
 
 ---
 
@@ -393,7 +393,6 @@ python -m src.gf8       # GF(8) power table and arithmetic checks
 python -m src.rs_code   # full construction with printed matrices
 ```
 
-[TBD: decide whether to extract the verification suite into `tests/` under pytest before submission, or leave it inline. Extracting is cleaner but is a refactor during freeze week.]
 
 ---
 
@@ -484,8 +483,20 @@ The broader claim the project supports: exploiting the structure of hardware noi
 3. R. C. Bose and D. K. Ray-Chaudhuri, *On a class of error correcting binary group codes*. https://www.sciencedirect.com/science/article/pii/S0019995860902874
 4. M. Grassl, W. Geiselmann, and T. Beth, *Quantum Reed–Solomon Codes*, arXiv:quant-ph/9910059. https://arxiv.org/pdf/quant-ph/9910059
 5. D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (QEC textbook draft). https://www.cs.umd.edu/~dgottesm/QECCbook-2024.pdf
-6. Stim documentation. [TBD: add the specific API pages used.]
+6. Stim documentation. The reference is versioned as a wiki page per release, at `https://github.com/quantumlib/Stim/wiki/Stim-v<VERSION>-Gate-Reference` and `https://github.com/quantumlib/Stim/wiki/Stim-v<VERSION>-Python-API-Reference`. Cite the pages matching the installed version — check with `python -c "import stim; print(stim.__version__)"`. The API surface this project uses:
 
+| Stim feature | Where used | Documentation page |
+|---|---|---|
+| `R` — reset to $\|0\rangle$ | `build_codeWord`, all 63 qubits | Gate Reference |
+| `X` — Pauli bit flip | `build_codeWord`, message encoding | Gate Reference |
+| `CX` — controlled NOT | `build_codeWord`, parity encoder from $P$ | Gate Reference |
+| `X_ERROR(p)` — bit-flip noise channel | `apply_errors` | Gate Reference |
+| `M` — $Z$-basis measurement | `simulator` in `quantum_main.py` | Gate Reference |
+| `stim.Circuit` | `build_codeWord` | Python API Reference |
+| `stim.Circuit.append` | throughout `src/rs_circuit.py` | Python API Reference |
+| `stim.Circuit.compile_sampler` | `simulator` | Python API Reference |
+| `stim.CompiledMeasurementSampler.sample` | `simulator` | Python API Reference |
+ 
 ---
 
 ## Acknowledgments
