@@ -3,7 +3,7 @@
 **Team Quantum LeBronics · BWSI Quantum Software Final Project**
 
 **Status:** Implementation complete; results reproduce the reference paper. 
-**Code deadline:** 2026-07-30 (Thursday) · **Video deadline:** 2026-07-31 (Friday) · **Repository:** [TBD: GitHub URL] · **Video:** [TBD]
+**Code deadline:** 2026-07-30 (Thursday) · **Video deadline:** 2026-07-31 (Friday) · **Repository:** [GitHub URL: https://github.com/BWSI-Quantum-Software-2026/reed_solomon] · **Video:** [TBD]
 
 This project is a from-scratch reimplementation of the construction and error model in *Clifford-Only Quantum Reed–Solomon Codes and a Tornado Concatenation for Biased-Noise Cat Qubits* (arXiv:2607.13105). No source from the authors' repository was used; every matrix, decoder, and simulation in this repository was rebuilt from the paper's text and equations.
 
