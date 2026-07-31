@@ -39,7 +39,7 @@ Does a Stim circuit built from real qubits give the same logical error rates as 
 - [x] 17-test verification suite passing
 - [x] Table 1, Table 2, and Figure 3 reproduced
 - [x] Stim circuit path implemented and cross-checked against the classical path
-- [ ] Final video submitted
+- [x] Final video submitted
 - [ ] Repository documentation and license finalized
 
 ---
@@ -267,18 +267,18 @@ The Stim circuit gives logical error rates effectively identical to the classica
 ## Repository structure
 
 ```
-[TBD: repository name]/
+Reed-solomon/
 |
 |-- README.md
 |-- main.py
 |-- quantum_main.py
 |-- simulate.py
-|-- requirements.txt              [TBD: confirm present]
-|-- figure3.png                   generated output
-|-- .gitignore                    [TBD: confirm present]
+|-- requirements.txt              
+|-- figure3.png                   
+|-- .gitignore                    
 |
 |-- src/
-|   |-- __init__.py               [TBD: confirm present]
+|   |-- __init__.py               
 |   |-- gf8.py
 |   |-- rs_code.py
 |   |-- decoder.py
